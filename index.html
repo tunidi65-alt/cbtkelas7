@@ -66,12 +66,37 @@ margin: 0;
   .glass{background:rgba(255,255,255,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(226,232,240,.9)}
   .glass-dark{background:rgba(15,23,42,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
   .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
-  .rte-bar{display:flex;gap:4px;margin-bottom:4px}
-  .rte-b{width:28px;height:26px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;font-size:12px;cursor:pointer;color:#334155;line-height:1}
-  .rte-b.on{background:#dbeafe;border-color:#3b82f6;color:#1d4ed8}
-  .rte{min-height:4.5rem;overflow-wrap:anywhere;line-height:1.5}
-  .rte.rte-s{min-height:2.4rem}
+  .rte-wrap{border:1px solid #cbd5e1;border-radius:14px;background:#fff;position:relative}
+  .rte-wrap:focus-within{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+  .rte-bar{display:flex;flex-wrap:wrap;gap:2px;align-items:center;padding:6px 8px;background:#f8fafc;border-bottom:1px solid #e2e8f0;border-radius:13px 13px 0 0}
+  .rte-sep{width:1px;height:20px;background:#e2e8f0;margin:0 4px}
+  .rte-b{min-width:32px;height:32px;border:0;border-radius:8px;background:transparent;font-size:13px;cursor:pointer;color:#334155;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+  .rte-b:hover{background:#e2e8f0}
+  .rte-b.on{background:#dbeafe;color:#1d4ed8}
+  .rte-fmt{height:32px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:12px;font-weight:600;color:#334155;padding:0 6px;max-width:122px}
+  .rte-palwrap{position:relative;display:inline-flex}
+  .rte-pal{display:none;position:absolute;top:36px;left:0;z-index:30;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px;box-shadow:0 10px 24px rgba(15,23,42,.18);gap:8px;flex-wrap:wrap;width:150px}
+  .rte-pal.open{display:flex}
+  .rte-sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1;cursor:pointer;padding:0}
+  .rte-wrap .rte.inp{border:0;border-radius:0 0 13px 13px;box-shadow:none;padding:10px 12px;background:transparent}
+  .rte-wrap.opt .rte-bar{display:none}
+  .rte-wrap.opt:focus-within .rte-bar{display:flex;position:absolute;left:-1px;right:-1px;bottom:calc(100% + 4px);z-index:25;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 10px 24px rgba(15,23,42,.18)}   /* mengambang: tidak menggeser tata letak */
+  .rte-count{font-size:10px;font-weight:700;color:#64748b;text-align:right;padding:5px 12px;border-top:1px solid #e2e8f0;background:#f8fafc;text-transform:uppercase;letter-spacing:.04em;border-radius:0 0 13px 13px}
+  .rte{min-height:7rem;overflow-wrap:anywhere;line-height:1.55;font-size:15px}
+  .rte.rte-s{min-height:3rem}
   .rte:empty:before{content:attr(data-ph);color:#94a3b8;pointer-events:none}
+  .rte img,.rich img{max-width:100%;height:auto;border-radius:8px;margin:4px 0}
+  .rte ul,.rich ul{list-style:disc;padding-left:1.5rem;margin:.25rem 0}
+  .rte ol,.rich ol{list-style:decimal;padding-left:1.5rem;margin:.25rem 0}
+  .rte p,.rich p{margin:.2rem 0}.rte li>p,.rich li>p{margin:0}
+  .rte h3,.rich h3{font-size:1.15em;font-weight:800;margin:.3rem 0}
+  .rte h4,.rich h4{font-size:1.05em;font-weight:700;margin:.25rem 0}
+  .keycol{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;width:48px}
+  .keybtn{width:46px;height:46px;border-radius:50%;border:2px solid #cbd5e1;background:#f1f5f9;font-weight:800;font-size:16px;color:#475569;cursor:pointer;transition:.15s}
+  .keybtn:hover{border-color:#94a3b8}
+  .keybtn.on{background:#16a34a;border-color:#15803d;color:#fff;box-shadow:0 0 0 4px rgba(22,163,74,.2)}
+  .keylbl{display:none;font-size:9px;font-weight:800;color:#15803d;letter-spacing:.05em}
+  .keybtn.on+.keylbl{display:block}
   .inp{width:100%;padding:.55rem .75rem;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;background:#fff;outline:none}
   .inp:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
   .btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .9rem;border-radius:10px;font-size:12px;font-weight:700;border:1px solid transparent;cursor:pointer;transition:.15s;white-space:nowrap}
@@ -298,6 +323,7 @@ function makePreviewBackend() {
     async delMany(c, ids) { ids.forEach(id => { delete colx(c)[id]; }); },
     async batch(ops) { for (const [c, id, d, merge] of ops) await this.set(c, id, d, merge); },
     async uploadImage(file) {
+      file = await shrinkImage(file);   // otomatis dikecilkan agar <= MAX_IMG_KB
       if (file.size > MAX_IMG_KB * 1024) throw new Error(`Ukuran gambar maksimal ${MAX_IMG_KB}KB.`);
       return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Gagal membaca file gambar.")); r.readAsDataURL(file); });
     },
@@ -451,6 +477,7 @@ async function makeSupabaseBackend() {
       });
     },
     async uploadImage(file) {
+      file = await shrinkImage(file);   // otomatis dikecilkan agar <= MAX_IMG_KB
       if (file.size > MAX_IMG_KB * 1024) throw new Error(`Ukuran gambar maksimal ${MAX_IMG_KB}KB.`);
       const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
       const path = `soal/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -1149,46 +1176,153 @@ const OPSI = ["A", "B", "C", "D", "E"];
 // Opsi jawaban PG bisa berupa teks biasa (data lama) ATAU { teks, gambar } (data baru dengan gambar per opsi).
 const opT = v => (v && typeof v === "object") ? (v.teks || "") : (v || "");
 
-// ---------- Teks kaya (Bold / Italic / Underline) untuk soal & opsi ----------
-// Disimpan sebagai HTML SANGAT terbatas (hanya <b> <i> <u> <br>). Teks tanpa format tetap disimpan sebagai teks biasa
-// sehingga soal lama tidak berubah. Semua HTML selalu dibersihkan (whitelist) saat disimpan DAN saat ditampilkan.
+// ---------- Editor teks kaya untuk soal & opsi ----------
+// Disimpan sebagai HTML BERSIH dengan daftar tag yang diizinkan (b i u s sub sup span[warna] p h3 h4 ul ol li br img).
+// Teks tanpa format tetap disimpan sebagai teks biasa sehingga soal lama tidak berubah.
+// HTML selalu dibersihkan (whitelist) saat disimpan DAN saat ditampilkan, jadi aman dari XSS.
 function cleanRich(html) {
   const doc = new DOMParser().parseFromString("<body>" + String(html ?? "") + "</body>", "text/html");
-  const walk = n => {
+  const IMG_OK = /^(https?:\/\/|data:image\/(png|jpe?g|gif|webp);base64,)/i, SKIP = /^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|SVG|MATH|LINK|META|TEMPLATE|FORM|INPUT|BUTTON|SELECT|TEXTAREA|NOSCRIPT)$/;
+  const color = c => { c = String(c || "").trim().toLowerCase(); if (/^#[0-9a-f]{3,8}$/.test(c)) return c; const m = c.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/); return m ? "#" + [m[1], m[2], m[3]].map(x => Math.min(255, +x).toString(16).padStart(2, "0")).join("") : ""; };
+  const styleOf = c => { const o = {}; (c.getAttribute("style") || "").split(";").forEach(d => { const i = d.indexOf(":"); if (i > 0) o[d.slice(0, i).trim().toLowerCase()] = d.slice(i + 1).trim().toLowerCase(); }); return o; };
+  const walk = (n, depth) => {
     let out = "";
     n.childNodes.forEach(c => {
       if (c.nodeType === 3) { out += esc(c.nodeValue.replace(/\u00a0/g, " ")); return; }
       if (c.nodeType !== 1) return;
       const t = c.nodeName;
-      if (t === "SCRIPT" || t === "STYLE") return;
+      if (SKIP.test(t)) return;
       if (t === "BR") { out += "<br>"; return; }
-      let inner = walk(c);
-      if (t === "DIV" || t === "P" || t === "LI") { if (inner) out += (out && !out.endsWith("<br>") ? "<br>" : "") + inner; return; }
-      const st = (c.getAttribute("style") || "").toLowerCase();
-      if (inner && (t === "U" || /text-decoration[^;]*underline/.test(st))) inner = "<u>" + inner + "</u>";
-      if (inner && (t === "I" || t === "EM" || /font-style:\s*italic/.test(st))) inner = "<i>" + inner + "</i>";
-      if (inner && (t === "B" || t === "STRONG" || /font-weight:\s*(bold|[6-9]00)/.test(st))) inner = "<b>" + inner + "</b>";
+      if (t === "IMG") { const src = c.getAttribute("src") || ""; if (IMG_OK.test(src)) out += `<img src="${esc(src)}" alt="" style="max-width:100%;height:auto" referrerpolicy="no-referrer">`; return; }
+      if (depth > 14) { out += esc(c.textContent); return; }
+      const st = styleOf(c), isList = t === "UL" || t === "OL";
+      let inner = walk(c, depth + 1);
+      if (isList) inner = inner.replace(/>\s+</g, "><");
+      if (!isList && inner) {
+        const deco = (st["text-decoration"] || "") + " " + (st["text-decoration-line"] || "");
+        if (t === "U" || /underline/.test(deco)) inner = "<u>" + inner + "</u>";
+        if (t === "S" || t === "STRIKE" || t === "DEL" || /line-through/.test(deco)) inner = "<s>" + inner + "</s>";
+        if (t === "I" || t === "EM" || /italic/.test(st["font-style"] || "")) inner = "<i>" + inner + "</i>";
+        if (t === "B" || t === "STRONG" || /^(bold|[6-9]00)$/.test(st["font-weight"] || "")) inner = "<b>" + inner + "</b>";
+        if (t === "SUB") inner = "<sub>" + inner + "</sub>";
+        if (t === "SUP") inner = "<sup>" + inner + "</sup>";
+        const col = color(st.color || (t === "FONT" ? c.getAttribute("color") : ""));
+        if (col && col !== "#000000") inner = `<span style="color:${col}">${inner}</span>`;
+      }
+      const al = String(st["text-align"] || c.getAttribute("align") || "").toLowerCase();
+      let ind = parseFloat(st["margin-left"] || st["padding-left"] || "0") || 0; if (t === "BLOCKQUOTE" && !ind) ind = 40;
+      ind = Math.min(200, Math.round(ind / 40) * 40);
+      const bs = (/^(center|right|justify)$/.test(al) ? "text-align:" + al + ";" : "") + (ind > 0 ? "margin-left:" + ind + "px;" : ""), sa = bs ? ` style="${bs}"` : "";
+      if (isList) { out += inner ? `<${t.toLowerCase()}${sa}>${inner}</${t.toLowerCase()}>` : ""; return; }
+      if (t === "LI") { out += `<li${sa}>${inner}</li>`; return; }
+      if (/^H[1-3]$/.test(t)) { out += inner ? `<h3${sa}>${inner}</h3>` : ""; return; }
+      if (/^H[4-6]$/.test(t)) { out += inner ? `<h4${sa}>${inner}</h4>` : ""; return; }
+      if (t === "P" || t === "DIV" || t === "BLOCKQUOTE") {
+        if (/<(p|ul|ol|h3|h4)[\s>]/.test(inner)) {   // pembungkus berisi blok lain (mis. blockquote > div): teruskan rata/indentasi ke paragraf di dalamnya
+          out += inner.replace(/<p(?: style="([^"]*)")?>/g, (m, sty) => { sty = sty || ""; const a = (sty.match(/text-align:(\w+);/) || [])[1] || (/^(center|right|justify)$/.test(al) ? al : ""), ml = Math.min(200, (parseInt((sty.match(/margin-left:(\d+)px/) || [])[1] || 0) || 0) + ind), ns = (a ? "text-align:" + a + ";" : "") + (ml ? "margin-left:" + ml + "px;" : ""); return ns ? `<p style="${ns}">` : "<p>"; });
+          return;
+        }
+        out += `<p${sa}>${inner || "<br>"}</p>`; return;
+      }
       out += inner;
     });
     return out;
   };
-  return walk(doc.body).replace(/^(<br>)+|(<br>)+$/g, "");
+  return walk(doc.body, 0).replace(/^(\s|<br>|<p><br><\/p>)+|(\s|<br>|<p><br><\/p>)+$/g, "");
 }
-const isRich = v => /<(b|i|u)>/i.test(String(v ?? ""));
-const richHtml = v => isRich(v) ? cleanRich(v) : esc(v).replace(/\n/g, "<br>");
-const richText = v => { if (!isRich(v)) return String(v ?? ""); const d = document.createElement("div"); d.innerHTML = cleanRich(v); d.querySelectorAll("br").forEach(b => b.replaceWith("\n")); return d.textContent; };
-function rteVal(el) {   // nilai editor -> teks biasa bila tanpa format, atau HTML bersih bila ada format
-  const h = cleanRich(el.innerHTML), d = document.createElement("div"); d.innerHTML = h;
-  if (!d.querySelector("b,i,u")) { d.querySelectorAll("br").forEach(b => b.replaceWith("\n")); return d.textContent.trim(); }
-  return h.trim();
+const isRich = v => /<(b|i|u|s|sub|sup|span|p|ul|ol|li|img|h3|h4)[\s>]/i.test(String(v ?? ""));
+const richRaw = v => isRich(v) ? cleanRich(v) : esc(v).replace(/\n/g, "<br>");
+const richHtml = v => { const h = richRaw(v); return /<(p|ul|ol|li|img|h3|h4)[\s>]/.test(h) ? `<span class="rich">${h}</span>` : h; };
+function richToText(h) {
+  const d = document.createElement("div"); d.innerHTML = h;
+  d.querySelectorAll("img").forEach(i => i.replaceWith("[gambar]"));
+  d.querySelectorAll("br").forEach(b => b.replaceWith("\n"));
+  d.querySelectorAll("p,li,h3,h4").forEach(e => e.append("\n"));
+  return d.textContent.replace(/\n{3,}/g, "\n\n").trim();
 }
-const rte = (attrs, val, ph, small = false, cls = "") => `<div class="rte-wrap"><div class="rte-bar"><button type="button" class="rte-b" data-cmd="bold" title="Tebal (Ctrl+B)"><b>B</b></button><button type="button" class="rte-b" data-cmd="italic" title="Miring (Ctrl+I)"><i>I</i></button><button type="button" class="rte-b" data-cmd="underline" title="Garis bawah (Ctrl+U)"><u>U</u></button></div><div ${attrs} class="inp rte ${small ? "rte-s" : ""} ${cls}" contenteditable="true" data-ph="${esc(ph)}">${richHtml(val)}</div></div>`;
-document.addEventListener("mousedown", e => { if (e.target.closest(".rte-b")) e.preventDefault(); });   // jaga seleksi teks
-document.addEventListener("click", e => { const b = e.target.closest(".rte-b"); if (!b) return; const ed = b.closest(".rte-wrap").querySelector(".rte"); ed.focus(); document.execCommand(b.dataset.cmd); });
-document.addEventListener("paste", e => { const ed = e.target.closest && e.target.closest(".rte"); if (!ed) return; e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain")); });
+const richText = v => isRich(v) ? richToText(cleanRich(v)) : String(v ?? "");
+function rteVal(el) {   // nilai editor -> teks biasa bila tanpa format, atau HTML bersih bila ada format / gambar / daftar
+  const h = cleanRich(el.innerHTML).trim(), d = document.createElement("div"); d.innerHTML = h;
+  if (!d.querySelector("b,i,u,s,sub,sup,span,ul,ol,li,img,h3,h4,[style]")) return richToText(h);
+  return h;
+}
+const RTE_COLORS = ["#0f172a", "#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#2563eb", "#7c3aed", "#db2777"];
+const rteBtn = (cmd, ic, tip) => `<button type="button" class="rte-b" data-cmd="${cmd}" title="${tip}"><i class="fas ${ic}"></i></button>`;
+const rte = (attrs, val, ph, small = false, cls = "", count = false) => `<div class="rte-wrap ${small ? "opt" : ""}"><div class="rte-bar">
+  <select class="rte-fmt" title="Format paragraf"><option value="p">&para; Paragraf</option><option value="h3">Judul</option><option value="h4">Sub judul</option></select><span class="rte-sep"></span>
+  ${rteBtn("bold", "fa-bold", "Tebal (Ctrl+B)")}${rteBtn("italic", "fa-italic", "Miring (Ctrl+I)")}${rteBtn("underline", "fa-underline", "Garis bawah (Ctrl+U)")}${rteBtn("strikeThrough", "fa-strikethrough", "Coret")}<span class="rte-sep"></span>
+  <span class="rte-palwrap"><button type="button" class="rte-b" data-pal title="Warna teks"><i class="fas fa-droplet" style="color:#2563eb"></i></button><div class="rte-pal">${RTE_COLORS.map(c => `<button type="button" class="rte-sw" data-color="${c}" style="background:${c}" title="${c}"></button>`).join("")}</div></span><span class="rte-sep"></span>
+  ${rteBtn("insertOrderedList", "fa-list-ol", "Daftar bernomor")}${rteBtn("insertUnorderedList", "fa-list-ul", "Daftar berbutir")}<span class="rte-sep"></span>
+  ${rteBtn("justifyLeft", "fa-align-left", "Rata kiri")}${rteBtn("justifyCenter", "fa-align-center", "Rata tengah")}${rteBtn("justifyRight", "fa-align-right", "Rata kanan")}${rteBtn("justifyFull", "fa-align-justify", "Rata kiri-kanan")}${rteBtn("outdent", "fa-outdent", "Kurangi indentasi")}${rteBtn("indent", "fa-indent", "Tambah indentasi")}<span class="rte-sep"></span>
+  <button type="button" class="rte-b" data-img title="Sisipkan gambar"><i class="fas fa-image"></i></button>${rteBtn("removeFormat", "fa-eraser", "Hapus format")}
+  <input type="file" accept="image/*" class="hidden" data-imgfile></div>
+  <div ${attrs} class="inp rte ${small ? "rte-s" : ""} ${cls}" contenteditable="true" data-ph="${esc(ph)}">${richRaw(val)}</div>${count ? '<div class="rte-count"></div>' : ""}</div>`;
+async function shrinkImage(file) {   // kecilkan gambar OTOMATIS agar <= MAX_IMG_KB (foto HP, PNG besar, tanda tangan, gambar impor Word)
+  if (!file || !/^image\/(png|jpe?g|webp|gif)$/i.test(file.type || "")) throw new Error("Format gambar harus JPG, PNG, WEBP, atau GIF.");
+  const limit = Math.floor(MAX_IMG_KB * 1024 * 0.97);
+  if (file.size <= limit) return file;                                   // sudah kecil: dipakai apa adanya
+  if (file.type === "image/gif") throw new Error(`GIF lebih dari ${MAX_IMG_KB}KB tidak bisa dikecilkan otomatis. Gunakan JPG atau PNG.`);
+  let bmp; try { bmp = await createImageBitmap(file); } catch (e) { throw new Error("Gambar tidak bisa dibaca."); }
+  const base = (file.name || "gambar").replace(/\.[^.]+$/, "") || "gambar";
+  const draw = (scale, opaque) => {
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(bmp.width * scale)); c.height = Math.max(1, Math.round(bmp.height * scale));
+    const x = c.getContext("2d"); if (opaque) { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); } x.drawImage(bmp, 0, 0, c.width, c.height); return c;
+  };
+  const blobOf = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
+  try {
+    if (file.type === "image/png") {                                      // PNG: pertahankan transparansi (mis. tanda tangan) dengan memperkecil dimensi
+      let sc = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+      for (let i = 0; i < 6; i++, sc *= 0.8) { const blob = await blobOf(draw(sc, false), "image/png"); if (blob && blob.size <= limit) return new File([blob], base + ".png", { type: "image/png" }); }
+    }
+    let sc = Math.min(1, 1100 / Math.max(bmp.width, bmp.height));         // JPG / WEBP / PNG foto: ubah ke JPEG, turunkan kualitas lalu dimensi
+    for (let i = 0; i < 6; i++, sc *= 0.8) {
+      const c = draw(sc, true);
+      for (const q of [0.85, 0.7, 0.55]) { const blob = await blobOf(c, "image/jpeg", q); if (blob && blob.size <= limit) return new File([blob], base + ".jpg", { type: "image/jpeg" }); }
+    }
+  } finally { try { bmp.close(); } catch (e) {} }
+  throw new Error(`Gambar terlalu rumit untuk dikecilkan di bawah ${MAX_IMG_KB}KB. Coba gambar lain.`);
+}
+let rteLast = null;   // seleksi terakhir di editor (dipulihkan saat memakai tombol / palet warna / pilihan format)
+const rteOf = n => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return el && el.closest ? el.closest(".rte") : null; };
+function rteRestore(ed) { ed.focus(); if (rteLast && rteLast.ed === ed) { const sel = document.getSelection(); sel.removeAllRanges(); sel.addRange(rteLast.range); } }
+function rteCount(ed) { const c = ed.closest(".rte-wrap") && ed.closest(".rte-wrap").querySelector(".rte-count"); if (!c) return; const t = (ed.innerText || "").replace(/\u200b/g, "").trim(); c.innerHTML = `Karakter: ${t.length} &nbsp; Kata: ${t ? t.split(/\s+/).length : 0}`; }
+function initRte() { $$(".rte").forEach(rteCount); }
+const rteExec = (ed, cmd, val) => { rteRestore(ed); document.execCommand("styleWithCSS", false, true); document.execCommand(cmd, false, val); ed.dispatchEvent(new Event("input", { bubbles: true })); };
+document.addEventListener("mousedown", e => { if (e.target.closest(".rte-b, .rte-sw")) e.preventDefault(); });   // jaga seleksi teks saat menekan tombol
+document.addEventListener("click", e => {
+  const b = e.target.closest(".rte-b, .rte-sw"); if (!b) return;
+  const wrap = b.closest(".rte-wrap"), ed = wrap.querySelector(".rte");
+  if (b.dataset.pal !== undefined) { wrap.querySelector(".rte-pal").classList.toggle("open"); return; }
+  if (b.classList.contains("rte-sw")) { rteExec(ed, "foreColor", b.dataset.color); wrap.querySelector(".rte-pal").classList.remove("open"); return; }
+  if (b.dataset.img !== undefined) { wrap.querySelector("[data-imgfile]").click(); return; }
+  if (b.dataset.cmd) rteExec(ed, b.dataset.cmd);
+});
+document.addEventListener("change", async e => {
+  const f = e.target.closest && e.target.closest(".rte-fmt");
+  if (f) { const ed = f.closest(".rte-wrap").querySelector(".rte"); rteExec(ed, "formatBlock", "<" + f.value + ">"); return; }
+  const inp = e.target.closest && e.target.closest("[data-imgfile]"); if (!inp) return;
+  const file = inp.files[0]; inp.value = ""; if (!file) return;
+  const ed = inp.closest(".rte-wrap").querySelector(".rte");
+  try {
+    toast("Menyiapkan gambar...", "info");
+    const url = await Backend.uploadImage(file);
+    rteExec(ed, "insertImage", url); toast("Gambar disisipkan.");
+  } catch (err) { toast(err.message || "Gagal menyisipkan gambar.", "err"); }
+});
+document.addEventListener("input", e => { const ed = e.target.closest && e.target.closest(".rte"); if (ed) rteCount(ed); });
+document.addEventListener("paste", e => {
+  const ed = e.target.closest && e.target.closest(".rte"); if (!ed) return; e.preventDefault();
+  const cd = e.clipboardData || window.clipboardData, html = cd.getData("text/html");
+  if (html && /<(b|strong|i|em|u|s|ul|ol|li|p|span|img|h\d)[\s>]/i.test(html)) document.execCommand("insertHTML", false, cleanRich(html));
+  else document.execCommand("insertText", false, cd.getData("text/plain"));
+});
 document.addEventListener("selectionchange", () => {
-  const n = document.getSelection() && document.getSelection().anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement), ed = el && el.closest && el.closest(".rte"); if (!ed) return;
-  ed.closest(".rte-wrap").querySelectorAll(".rte-b").forEach(b => { let on = false; try { on = document.queryCommandState(b.dataset.cmd); } catch (x) {} b.classList.toggle("on", on); });
+  const sel = document.getSelection(); if (!sel || !sel.rangeCount) return;
+  const ed = rteOf(sel.anchorNode); if (!ed) return;
+  rteLast = { ed, range: sel.getRangeAt(0).cloneRange() };
+  const wrap = ed.closest(".rte-wrap");
+  wrap.querySelectorAll(".rte-b[data-cmd]").forEach(b => { let on = false; try { on = document.queryCommandState(b.dataset.cmd); } catch (x) {} b.classList.toggle("on", on); });
+  const f = wrap.querySelector(".rte-fmt"); if (f) { let v = ""; try { v = String(document.queryCommandValue("formatBlock") || "").toLowerCase().replace(/[<>]/g, ""); } catch (x) {} f.value = v === "h3" || v === "h4" ? v : "p"; }
 });
 const opG = v => (v && typeof v === "object") ? safeImg(v.gambar || "") : "";
 const safeImg = u => /^(https?:\/\/|data:image\/)/i.test(u || "") ? u : "";
@@ -1216,14 +1350,12 @@ function viewSoal() {
 function soalDyn(jenis, s, k) {
   const op = (s && s.opsi) || {}; k = k || {};
   if (jenis === "PG" || jenis === "PG Kompleks") {
-    const ks = String(k.kunci || "").split(",");
-    return `<div class="grid sm:grid-cols-2 gap-2">${OPSI.map(o => { const txt = opT(op[o]), img = opG(op[o]); return `<div class="p-2 rounded-xl border border-slate-200 space-y-1">
-      <label class="lbl">Opsi ${o}</label>${rte(`data-k="${o}"`, txt, "Teks opsi " + o + " (opsional jika pakai gambar)", true, "f-op")}
-      <div class="flex items-center gap-1"><input class="inp f-opimg" data-k="${o}" style="flex:1" placeholder="URL gambar (opsional)" value="${esc(img)}"><input type="file" accept="image/*" class="inp f-opimgfile" data-k="${o}" style="padding:.25rem;max-width:120px"></div>
-      <div class="f-opimgprev" data-k="${o}">${img ? `<img src="${esc(img)}" class="h-14 rounded border object-contain">` : ""}</div>
-    </div>`; }).join("")}</div>
-    <div class="mt-2"><label class="lbl">Kunci Jawaban ${jenis === "PG Kompleks" ? "(boleh lebih dari satu)" : ""}</label><div class="flex gap-4 text-sm font-bold">${OPSI.map(o => jenis === "PG"
-      ? `<label><input type="radio" name="f-kunci" value="${o}" ${ks[0] === o ? "checked" : ""}> ${o}</label>` : `<label><input type="checkbox" class="f-kunci" value="${o}" ${ks.includes(o) ? "checked" : ""}> ${o}</label>`).join("")}</div></div>`;
+    const ks = String(k.kunci || "").split(",").filter(Boolean);
+    const init = o => { const v = op[o], t = opT(v), g = opG(v); if (!g) return t; return (isRich(t) ? t : esc(t).replace(/\n/g, "<br>")) + (t ? "<br>" : "") + `<img src="${esc(g)}">`; };   // opsi lama bergambar -> gambar disisipkan ke editor
+    const hasE = !!(op.E && (opT(op.E) || opG(op.E)));
+    return `<div class="flex items-start justify-between gap-3 mb-3"><div class="lbl" style="margin:0">Pilihan jawaban <span class="text-slate-400 normal-case font-semibold">(klik huruf lingkaran di kiri untuk menetapkan kunci jawaban${jenis === "PG Kompleks" ? "; boleh lebih dari satu" : ""})</span></div>
+      <button type="button" class="btn btn-o btn-s" id="btn-opsiE" data-act="soalToggleE" style="flex:none"><i class="fas ${hasE ? "fa-minus" : "fa-plus"}"></i> <span>${hasE ? "Hapus Opsi E" : "Tambah Opsi E"}</span></button></div>
+    <div class="space-y-3">${OPSI.map(o => `<div class="flex gap-3 items-start" data-orow="${o}" ${o === "E" && !hasE ? 'style="display:none"' : ""}><div class="keycol"><button type="button" class="keybtn ${ks.includes(o) ? "on" : ""}" data-act="soalKey" data-arg="${o}" data-o="${o}" title="Jadikan kunci jawaban">${o}</button><div class="keylbl">KUNCI</div></div><div class="flex-1 min-w-0">${rte(`data-k="${o}"`, init(o), "Teks opsi " + o, true, "f-op")}</div></div>`).join("")}</div>`;
   }
   if (jenis === "Benar/Salah") return `<label class="lbl">Kunci Jawaban</label><div class="flex gap-4 text-sm font-bold"><label><input type="radio" name="f-kunci" value="B" ${k.kunci !== "S" ? "checked" : ""}> Benar</label><label><input type="radio" name="f-kunci" value="S" ${k.kunci === "S" ? "checked" : ""}> Salah</label></div>`;
   if (jenis === "Menjodohkan") {
@@ -1254,46 +1386,47 @@ act("soalForm", ["Admin", "Guru"], async id => {
   const k = s ? (await Backend.get("kunci", id)) || {} : {};
   S.editSoal = { s, k };
   const mp = myMapel(); if (!mp.length) return toast("Anda belum memiliki mapel. Hubungi Admin.", "err");
-  const jenis = s ? s.jenis : "PG";
-  openModal(`<h3 class="font-extrabold mb-3">${s ? "Edit" : "Tambah"} Soal</h3><div class="space-y-3" id="sf">
-    <div class="grid grid-cols-3 gap-2">${field("Mapel", `<select id="f-mapel" class="inp">${optionsHtml(mp, s ? s.mapel : S.F.soalMapel || mp[0])}</select>`)}
+  const jenis = s ? s.jenis : "PG", mapel0 = s ? s.mapel : S.F.soalMapel || mp[0], g0 = s ? safeImg(s.gambar || "") : "";
+  const b0 = s ? s.pertanyaan || "" : "", qInit = g0 ? (isRich(b0) ? b0 : esc(b0).replace(/\n/g, "<br>")) + `<p><img src="${esc(g0)}"></p>` : b0;   // gambar soal lama -> disisipkan ke editor
+  openModal(`<div style="margin:-20px -20px 16px;padding:16px 18px;background:linear-gradient(135deg,#1d4ed8,#4338ca);color:#fff;border-radius:16px 16px 0 0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;position:sticky;top:-20px;z-index:6">
+      <div><div class="font-extrabold text-lg">${s ? "Edit" : "Tambah"} Soal</div><div class="text-[11px] font-bold uppercase tracking-wide" style="opacity:.9">Berlaku untuk mapel <span id="sf-sub">${esc(mapel0)}</span> &middot; <span id="sf-jns">${esc(jenis)}</span></div></div>
+      <button type="button" data-act="closeModal" title="Tutup" style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;font-size:18px;border:0;cursor:pointer;flex:none"><i class="fas fa-xmark"></i></button></div>
+    <div class="space-y-4" id="sf">
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2"><div class="col-span-2 sm:col-span-1">${field("Mapel", `<select id="f-mapel" class="inp" data-chg="soalMapelHdr">${optionsHtml(mp, mapel0)}</select>`)}</div>
     ${field("Jenis", `<select id="f-jenis" class="inp" data-chg="soalJenisForm" ${s ? "disabled" : ""}>${optionsHtml(JENIS, jenis)}</select>`)}
     ${field("Skor", `<input id="f-skor" type="number" min="1" class="inp" value="${esc(s ? s.skor : 10)}">`)}</div>
-    ${field("Pertanyaan (pilih teks lalu tekan B / I / U)", rte('id="f-tanya"', s ? s.pertanyaan : "", "Tulis pertanyaan di sini..."))}
-    ${field("Gambar Soal (opsional)", `<div class="space-y-2">
-      <input id="f-img" class="inp" placeholder="Tempel URL gambar https://..." value="${esc(s ? s.gambar || "" : "")}">
-      <div class="flex items-center gap-2"><input id="f-imgfile" type="file" accept="image/*" class="inp" style="padding:.3rem"><span class="text-[11px] text-slate-500 whitespace-nowrap">maks ${MAX_IMG_KB}KB</span></div>
-      <div id="f-imgprev">${s && s.gambar ? `<img src="${esc(s.gambar)}" class="h-20 rounded-lg border object-contain">` : ""}</div>
-    </div>`)}
+    ${field("Teks pertanyaan", rte('id="f-tanya"', qInit, "Tulis pertanyaan di sini...", false, "", true))}
     <div id="soal-dyn">${soalDyn(jenis, s, k)}</div>
-    <div class="flex justify-end gap-2 pt-2"><button class="btn btn-o" data-act="closeModal">Batal</button><button class="btn btn-p" data-act="soalSave" data-arg="${esc(id)}"><i class="fas fa-floppy-disk"></i> Simpan</button></div></div>`, true);
-  $("#f-imgfile").onchange = async e => {
-    const file = e.target.files[0]; if (!file) return;
-    if (file.size > MAX_IMG_KB * 1024) { toast(`Ukuran gambar maksimal ${MAX_IMG_KB}KB.`, "err"); e.target.value = ""; return; }
-    try {
-      const url = await Backend.uploadImage(file);
-      $("#f-img").value = url; $("#f-imgprev").innerHTML = `<img src="${esc(url)}" class="h-20 rounded-lg border object-contain">`;
-      toast("Gambar berhasil diupload.");
-    } catch (err) { toast(err.message || "Gagal upload gambar.", "err"); }
-  };
-  wireOpsiImg();
+    <div class="flex justify-end gap-2" style="position:sticky;bottom:-20px;background:#fff;padding:12px 0;border-top:1px solid #e2e8f0;margin-top:8px"><button class="btn btn-o" data-act="closeModal">Batal</button><button class="btn btn-p" data-act="soalSave" data-arg="${esc(id)}"><i class="fas fa-floppy-disk"></i> Simpan Soal</button></div></div>`, true);
+  initRte();
 });
-act("soalJenisForm", ["Admin", "Guru"], v => { $("#soal-dyn").innerHTML = soalDyn(v, null, {}); wireOpsiImg(); });
+act("soalMapelHdr", ["Admin", "Guru"], v => { const e = $("#sf-sub"); if (e) e.textContent = v; });
+act("soalJenisForm", ["Admin", "Guru"], v => { $("#soal-dyn").innerHTML = soalDyn(v, null, {}); const e = $("#sf-jns"); if (e) e.textContent = v; initRte(); });
+act("soalKey", ["Admin", "Guru"], o => {
+  const btn = $(`.keybtn[data-o="${o}"]`); if (!btn) return;
+  if (($("#f-jenis") || {}).value === "PG") { const was = btn.classList.contains("on"); $$(".keybtn").forEach(x => x.classList.remove("on")); if (!was) btn.classList.add("on"); }   // PG: tepat satu kunci
+  else btn.classList.toggle("on");                                                                                                             // PG Kompleks: boleh banyak
+});
+act("soalToggleE", ["Admin", "Guru"], () => {
+  const row = $('[data-orow="E"]'), btn = $("#btn-opsiE"); if (!row || !btn) return;
+  const show = row.style.display === "none";
+  row.style.display = show ? "" : "none";
+  const ed = row.querySelector(".rte");
+  if (!show) { if (ed) ed.innerHTML = ""; const kb = row.querySelector(".keybtn"); if (kb) kb.classList.remove("on"); }
+  btn.innerHTML = `<i class="fas ${show ? "fa-minus" : "fa-plus"}"></i> <span>${show ? "Hapus Opsi E" : "Tambah Opsi E"}</span>`;
+  if (show && ed) ed.focus();
+});
 act("soalSave", ["Admin", "Guru"], async id => {
   const mapel = $("#f-mapel").value, jenis = $("#f-jenis").value, pertanyaan = rteVal($("#f-tanya")), skor = Math.max(1, num($("#f-skor").value, 10));
   if (!canMapel(mapel)) return toast("Anda tidak berhak pada mapel ini.", "err");
   if (!pertanyaan) return toast("Pertanyaan wajib diisi.", "err");
-  const soal = { mapel, jenis, pertanyaan, gambar: safeImg($("#f-img").value.trim()), skor, opsi: {}, by: S.user.username };
+  const soal = { mapel, jenis, pertanyaan, gambar: "", skor, opsi: {}, by: S.user.username };
   const kunci = { mapel, jenis, kunci: "", rubrik: "", pasangan: {} };
   if (jenis === "PG" || jenis === "PG Kompleks") {
-    $$(".f-op").forEach(i => {
-      const kOp = i.dataset.k, txt = rteVal(i);
-      const imgEl = $(`.f-opimg[data-k="${kOp}"]`); const img = imgEl ? safeImg(imgEl.value.trim()) : "";
-      if (txt || img) soal.opsi[kOp] = img ? { teks: txt, gambar: img } : txt;
-    });
-    if (Object.keys(soal.opsi).length < 2) return toast("Isi minimal 2 opsi jawaban (teks dan/atau gambar).", "err");
-    const ks = jenis === "PG" ? [($("input[name=f-kunci]:checked") || {}).value].filter(Boolean) : $$(".f-kunci:checked").map(c => c.value);
-    if (!ks.length || ks.some(x => !soal.opsi[x])) return toast("Pilih kunci jawaban yang opsinya terisi.", "err");
+    $$(".f-op").forEach(i => { const txt = rteVal(i); if (txt) soal.opsi[i.dataset.k] = txt; });
+    if (Object.keys(soal.opsi).length < 2) return toast("Isi minimal 2 opsi jawaban.", "err");
+    const ks = $$(".keybtn.on").map(b => b.dataset.o);
+    if (!ks.length || ks.some(x => !soal.opsi[x])) return toast("Tentukan kunci jawaban: klik huruf lingkaran pada opsi yang terisi.", "err");
     kunci.kunci = ks.sort().join(",");
   } else if (jenis === "Benar/Salah") kunci.kunci = ($("input[name=f-kunci]:checked") || {}).value || "B";
   else if (jenis === "Menjodohkan") {
@@ -1421,19 +1554,19 @@ function dataUrlToFile(dataUrl, name) {
   return new File([bytes], name, { type: m[1] || "image/png" });
 }
 // Upload semua gambar hasil ekstraksi (soal & opsi) ke Supabase Storage, ganti data-URL
-// dengan URL asli. Mengembalikan jumlah gambar yang dilewati (melebihi MAX_IMG_KB).
+// dengan URL asli. Mengembalikan jumlah gambar yang dilewati (gagal diproses). Gambar besar dikecilkan otomatis oleh uploadImage.
 async function uploadParsedImages(soalList) {
   let skipped = 0;
   for (const q of soalList) {
     if (q.gambar && q.gambar.startsWith("data:")) {
       const f = dataUrlToFile(q.gambar, "soal.png");
-      if (!f || f.size > MAX_IMG_KB * 1024) { q.gambar = ""; skipped++; }
+      if (!f) { q.gambar = ""; skipped++; }
       else { try { q.gambar = await Backend.uploadImage(f); } catch (e) { q.gambar = ""; skipped++; } }
     }
     for (const L of Object.keys(q.opsi)) {
       const o = q.opsi[L]; if (!o || typeof o !== "object" || !o.gambar || !o.gambar.startsWith("data:")) continue;
       const f = dataUrlToFile(o.gambar, "opsi-" + L + ".png");
-      if (!f || f.size > MAX_IMG_KB * 1024) { q.opsi[L] = o.teks || ""; skipped++; }
+      if (!f) { q.opsi[L] = o.teks || ""; skipped++; }
       else {
         try { const url = await Backend.uploadImage(f); q.opsi[L] = url ? { teks: o.teks, gambar: url } : o.teks || ""; }
         catch (e) { q.opsi[L] = o.teks || ""; skipped++; }
@@ -1475,7 +1608,7 @@ act("soalWordImport", ["Admin", "Guru"], async (_, el) => {
       ops.push(["kunci", sid, { mapel, jenis: q.jenis, kunci: q.kunci, rubrik: "", pasangan: {} }]);
     });
     for (let i = 0; i < ops.length; i += 200) await Backend.batch(ops.slice(i, i + 200));
-    toast(soalList.length + " soal diimpor ke mapel " + mapel + (dropped ? ` (${dropped} soal dilewati: kunci tidak valid)` : "") + (skipped ? ` (${skipped} gambar dilewati karena > ${MAX_IMG_KB}KB)` : "") + ".");
+    toast(soalList.length + " soal diimpor ke mapel " + mapel + (dropped ? ` (${dropped} soal dilewati: kunci tidak valid)` : "") + (skipped ? ` (${skipped} gambar dilewati karena tidak bisa diproses)` : "") + ".");
     await go("soal", true);
   } catch (e) { handleErr(e); } finally { el.value = ""; }
 });
@@ -2341,7 +2474,7 @@ function viewPengaturan() {
     <hr class="my-2"><div class="font-extrabold text-sm"><i class="fas fa-id-card text-blue-700 mr-1"></i> Identitas Kartu Ujian</div>
     ${field("Nama Ujian pada Kartu (dapat diubah manual)", `<input id="f-nuk" class="inp" value="${esc(a.namaUjianKartu || APP_NAME)}" placeholder="Contoh: UJIAN AKHIR SEMESTER">`)}
     <div class="grid sm:grid-cols-2 gap-3">${field("Nama Kepala Sekolah", `<input id="f-kepsek" class="inp" value="${esc(a.kepalaSekolah || "")}" placeholder="Nama lengkap kepala sekolah">`)}${field("NIP Kepala Sekolah", `<input id="f-nipkepsek" class="inp" value="${esc(a.nipKepalaSekolah || "")}" placeholder="NIP">`)}</div>
-    ${field("Upload Tanda Tangan Kepala Sekolah", `<input id="f-ttdkepsek" type="file" accept="image/png,image/jpeg,image/webp" class="inp">`)}
+    ${field("Upload Tanda Tangan Kepala Sekolah (gambar besar otomatis dikecilkan, maks 200KB)", `<input id="f-ttdkepsek" type="file" accept="image/png,image/jpeg,image/webp" class="inp">`)}
     ${a.ttdKepalaSekolah ? `<div class="text-xs text-slate-500">Tanda tangan tersimpan:</div><img src="${esc(a.ttdKepalaSekolah)}" class="h-16 max-w-48 object-contain border rounded p-1" alt="Tanda tangan kepala sekolah">` : `<p class="text-xs text-slate-500">Belum ada gambar tanda tangan yang diunggah.</p>`}
     <p class="text-xs text-slate-500">Nama ujian, nama kepala sekolah, NIP, dan tanda tangan akan dicetak pada setiap kartu peserta.</p>
     <div class="text-right"><button class="btn btn-p" data-act="appSave"><i class="fas fa-floppy-disk"></i> Simpan Pengaturan</button></div></div>
